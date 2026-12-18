@@ -1,0 +1,13 @@
+.venv/
+__pycache__/
+*.pyc
+data/raw/
+data/processed/
+runs/
+models/*.pt
+!models/.gitkeep
+backend/app/static/uploads/*
+!backend/app/static/uploads/.gitkeep
+*.db
+.env
+kaggle.json
