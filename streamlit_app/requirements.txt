@@ -1,11 +1,16 @@
-# Streamlit Community Cloud dependencies (CPU-only: Cloud has no GPU)
---extra-index-url https://download.pytorch.org/whl/cpu
-torch==2.5.1+cpu
-torchvision==0.20.1+cpu
-ultralytics==8.3.40
+# Streamlit Community Cloud / Docker dependencies (CPU-only: no GPU on these hosts).
+# PyTorch CPU wheels are linked directly instead of adding PyTorch's index, because an extra
+# index makes the installer look for every other package there too and fail.
+torch @ https://download.pytorch.org/whl/cpu/torch-2.5.1%2Bcpu-cp311-cp311-linux_x86_64.whl ; python_version == "3.11" and sys_platform == "linux"
+torch @ https://download.pytorch.org/whl/cpu/torch-2.5.1%2Bcpu-cp312-cp312-linux_x86_64.whl ; python_version == "3.12" and sys_platform == "linux"
+torch @ https://download.pytorch.org/whl/cpu/torch-2.6.0%2Bcpu-cp313-cp313-linux_x86_64.whl ; python_version == "3.13" and sys_platform == "linux"
+torchvision @ https://download.pytorch.org/whl/cpu/torchvision-0.20.1%2Bcpu-cp311-cp311-linux_x86_64.whl ; python_version == "3.11" and sys_platform == "linux"
+torchvision @ https://download.pytorch.org/whl/cpu/torchvision-0.20.1%2Bcpu-cp312-cp312-linux_x86_64.whl ; python_version == "3.12" and sys_platform == "linux"
+torchvision @ https://download.pytorch.org/whl/cpu/torchvision-0.21.0%2Bcpu-cp313-cp313-linux_x86_64.whl ; python_version == "3.13" and sys_platform == "linux"
+
+ultralytics>=8.3.40,<9
 streamlit>=1.57
 opencv-python-headless>=4.9
-numpy<2.0
 pandas>=2.1
 pillow>=10.3
 streamlit-geolocation==0.0.10
