@@ -1,3 +1,13 @@
+---
+title: Road Damage Detector
+emoji: 🚧
+colorFrom: yellow
+colorTo: gray
+sdk: docker
+app_port: 7860
+pinned: false
+---
+
 # Road Damage Detection (potholes + cracks)
 
 YOLOv8 segmentation model + FastAPI backend + phone-browser camera app + map dashboard.

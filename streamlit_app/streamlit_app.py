@@ -65,6 +65,18 @@ def exif_gps(img: Image.Image):
         return None
 
 
+def browser_location():
+    """Ask the browser for GPS via a button (needs HTTPS). Returns (lat, lon) or None."""
+    try:
+        from streamlit_geolocation import streamlit_geolocation
+    except ImportError:
+        return None
+    loc = streamlit_geolocation() or {}
+    if loc.get("latitude") is None or loc.get("longitude") is None:
+        return None
+    return float(loc["latitude"]), float(loc["longitude"])
+
+
 def detect(model, img: Image.Image, conf: float):
     r = model.predict(np.array(img), conf=conf, imgsz=640, verbose=False)[0]
     annotated = Image.fromarray(r.plot()[:, :, ::-1])  # BGR -> RGB
@@ -124,13 +136,20 @@ with tab_detect:
 
     if file is not None:
         raw = Image.open(file)
-        gps = exif_gps(raw)
+        gps, gps_src = exif_gps(raw), "photo"
         img = ImageOps.exif_transpose(raw).convert("RGB")
+
+        if not gps:
+            st.caption("No GPS in this image. Tap the location button to use your phone's GPS, or type it in.")
+            loc = browser_location()
+            if loc:
+                gps, gps_src = loc, "your device"
 
         c1, c2 = st.columns(2)
         lat = c1.number_input("Latitude", -90.0, 90.0, gps[0] if gps else 18.5204, format="%.6f")
         lon = c2.number_input("Longitude", -180.0, 180.0, gps[1] if gps else 73.8567, format="%.6f")
-        st.caption("GPS read from the photo." if gps else "No GPS in this image - enter the location.")
+        if gps:
+            st.caption(f"GPS from {gps_src}.")
 
         if model is None:
             st.image(img, caption="Original")
