@@ -33,15 +33,16 @@ with st.grid(3, gap="medium"):
                     "existing report and counts the sighting, instead of adding a second pin.")
 
 st.subheader("Model in use", icon=":material/model_training:")
-_, kind = core.load_model()
+_, kind = core.get_model()
 if kind == "trained":
     st.markdown("Your own trained model from `models/best.pt`, detecting potholes and cracks.")
 elif kind == "demo":
     st.markdown(
-        "A public pothole-only model ([keremberke/yolov8s-pothole-segmentation]"
-        "(https://huggingface.co/keremberke/yolov8s-pothole-segmentation)), used until your own model is "
-        "trained. Its model card states no license, so use it for demos only. To switch, train with "
-        "`python training/train.py` and add `models/best.pt`."
+        "A third-party pothole-only model ([keremberke/yolov8s-pothole-segmentation]"
+        "(https://huggingface.co/keremberke/yolov8s-pothole-segmentation)), switched on in the sidebar. It is "
+        "not vetted and its model card states no license, so use it for demos only. Your own trained "
+        "`models/best.pt` replaces it automatically."
     )
 else:
-    st.markdown("No model is loaded. Install the requirements and add `models/best.pt`.")
+    st.markdown("No model is loaded. Train one with `python training/train.py`, which saves `models/best.pt`. "
+                "The third-party demo model can be switched on in the sidebar.")

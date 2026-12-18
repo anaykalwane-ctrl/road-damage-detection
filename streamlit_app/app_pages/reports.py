@@ -23,7 +23,7 @@ if df.empty:
         st.page_link("app_pages/detect.py", label="Detect damage", icon=":material/add_a_photo:")
     st.stop()
 
-# ---------- filters ----------
+# filters
 with st.container(horizontal=True, vertical_alignment="bottom"):
     kinds = st.pills("Type", ["pothole", "crack"], default=["pothole", "crack"], selection_mode="multi", key="f_type")
     statuses = st.pills("Status", reports_db.STATUSES, default=["open", "in repair"], selection_mode="multi",
@@ -34,7 +34,7 @@ with st.container(horizontal=True, vertical_alignment="bottom"):
 view = df[df["damage_type"].isin(kinds or []) & df["status"].isin(statuses or []) & df["severity"].isin(sev or [])]
 st.caption(f"Showing {len(view)} of {len(df)} reports. Pin size grows with the number of sightings.")
 
-# ---------- map ----------
+# map
 if view.empty:
     st.info("No reports match these filters.", icon=":material/filter_alt_off:")
 else:
@@ -56,7 +56,7 @@ else:
     st.pydeck_chart(deck, height=440, alt=f"Map of {len(view)} road damage reports; orange pins are potholes, "
                                          "blue pins are cracks")
 
-# ---------- table + details ----------
+# table + details
 table = view.assign(last_seen=pd.to_datetime(view["last_seen"], utc=True)).reset_index(drop=True)
 
 

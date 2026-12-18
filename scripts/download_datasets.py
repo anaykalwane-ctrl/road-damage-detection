@@ -30,13 +30,16 @@ def download_crack() -> None:
         return
     RAW.mkdir(parents=True, exist_ok=True)
     zpath = RAW / "crack-seg.zip"
-    print(f"[crack] downloading {CRACK_URL}")
-    urllib.request.urlretrieve(CRACK_URL, zpath)
+    if zpath.exists() and zipfile.is_zipfile(zpath):
+        print(f"[crack] using already downloaded {zpath}")
+    else:
+        print(f"[crack] downloading {CRACK_URL}")
+        urllib.request.urlretrieve(CRACK_URL, zpath)
     with zipfile.ZipFile(zpath) as z:
         for m in z.namelist():  # guard against path traversal
             if Path(m).is_absolute() or ".." in Path(m).parts:
                 sys.exit(f"unsafe path in zip: {m}")
-        z.extractall(RAW)
+        z.extractall(dest)  # the zip has images/ and labels/ at its root
     zpath.unlink()
     # crack-seg.zip has no data.yaml; write one so prepare_dataset can read class names
     (dest / "data.yaml").write_text("names:\n  0: crack\n")

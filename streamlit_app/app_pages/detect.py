@@ -9,14 +9,18 @@ import reports_db
 st.title("Detect road damage", icon=":material/add_a_photo:")
 st.caption("Upload road photos or use the camera. Damage is outlined, rated by severity and saved with its location.")
 
-model, kind = core.load_model()
+model, kind = core.get_model()
 if kind == "demo":
-    st.info("Your own model isn't trained yet, so a public pothole-only model is used. Cracks won't be "
-            "detected until you add `models/best.pt`.", title="Demo model", icon=":material/science:")
+    st.info("A third-party pothole-only model is in use. Cracks won't be detected until you add your own "
+            "`models/best.pt`.", title="Demo model", icon=":material/science:")
+elif kind == "no-model":
+    st.warning("Train one with `python training/train.py` (it saves `models/best.pt`), or switch on the demo "
+               "model in the sidebar to try the app. Until then photos are shown without detection.",
+               title="No detection model yet", icon=":material/model_training:")
 elif kind == "missing-lib":
     st.error("Install it with `pip install -r requirements.txt`, then restart the app.",
              title="Ultralytics isn't installed", icon=":material/error:")
-elif kind == "none":
+elif kind == "error":
     st.error("Check that `models/best.pt` is a valid YOLOv8 file and that the app can reach the internet "
              "for the demo model.", title="The detection model couldn't be loaded", icon=":material/error:")
 
@@ -47,7 +51,7 @@ if not files:
         )
     st.stop()
 
-# ---------- location ----------
+# location
 with st.container(border=True):
     st.subheader("Location", icon=":material/location_on:")
     st.caption("Photos with GPS use their own location. All other photos use the location below.")
@@ -64,7 +68,7 @@ with st.container(border=True):
 manual = (st.session_state["lat"], st.session_state["lon"])
 manual = manual if None not in manual else None
 
-# ---------- detection ----------
+# detection
 results = []
 with st.spinner(f"Checking {len(files)} photo{'s' if len(files) > 1 else ''}..."):
     for f in files:
@@ -88,7 +92,7 @@ with st.grid(4):
     st.metric("Cracks", sum(d["damage_type"] == "crack" for d in all_dets), border=True)
     st.metric("Need a location", len(need_loc), border=True)
 
-# ---------- save ----------
+# save
 with st.container(horizontal=True, vertical_alignment="center"):
     clicked = st.button(f"Save {len(to_save)} report{'s' if len(to_save) != 1 else ''}", type="primary",
                         icon=":material/add_location_alt:", disabled=not to_save)
@@ -118,7 +122,7 @@ if st.session_state.get("last_save"):
     st.success("\n".join(st.session_state.pop("last_save")), title="Reports saved", icon=":material/check_circle:")
     st.page_link("app_pages/reports.py", label="Open the map", icon=":material/map:")
 
-# ---------- per-photo results ----------
+# per-photo results
 for r in results:
     with st.container(border=True):
         with st.container(horizontal=True, vertical_alignment="center"):

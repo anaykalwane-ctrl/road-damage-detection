@@ -1,4 +1,4 @@
-"""Shared logic for the Streamlit pages: model loading, detection, GPS, database access."""
+"""Helpers shared by the app pages."""
 import io
 import urllib.request
 from pathlib import Path
@@ -13,7 +13,7 @@ import reports_db
 ROOT = Path(__file__).resolve().parents[1]
 WEIGHTS = ROOT / "models" / "best.pt"
 DEMO_WEIGHTS = ROOT / "models" / "demo-pothole-seg.pt"
-# Public pothole-only model, used until your own models/best.pt exists. No license stated: demo use only.
+# pothole-only, no license on the model card - demo use only
 DEMO_URL = "https://huggingface.co/keremberke/yolov8s-pothole-segmentation/resolve/main/best.pt"
 
 COLORS = {"pothole": "#C2410C", "crack": "#0E7490"}
@@ -36,8 +36,13 @@ def _download(url: str, dest: Path) -> None:
 
 
 @st.cache_resource(show_spinner="Loading detection model...")
-def load_model():
-    """Returns (model or None, kind) where kind is 'trained', 'demo', 'missing-lib' or 'none'."""
+def load_model(allow_demo: bool = False):
+    """Return (model, kind). kind is trained / demo / no-model / missing-lib / error.
+
+    .pt files can execute code on load, so the third-party demo model is opt-in only.
+    """
+    if not (WEIGHTS.exists() or _secret("MODEL_URL") or allow_demo):
+        return None, "no-model"  # nothing to load, so don't pay for the torch import
     try:
         from ultralytics import YOLO
     except ImportError:
@@ -47,15 +52,21 @@ def load_model():
             _download(_secret("MODEL_URL"), WEIGHTS)
         if WEIGHTS.exists():
             return YOLO(str(WEIGHTS)), "trained"
+        if not allow_demo:
+            return None, "no-model"
         if not DEMO_WEIGHTS.exists():
             _download(DEMO_URL, DEMO_WEIGHTS)
         return YOLO(str(DEMO_WEIGHTS)), "demo"
     except Exception:
-        return None, "none"
+        return None, "error"
+
+
+def get_model():
+    return load_model(bool(st.session_state.get("use_demo", False)))
 
 
 def severity_for(area_pct: float) -> str:
-    """Rough severity from the share of the image the damage covers. Tune after the road test."""
+    # rough cut-offs, revisit after the road test
     if area_pct >= 5:
         return "high"
     if area_pct >= 1.5:
@@ -65,8 +76,8 @@ def severity_for(area_pct: float) -> str:
 
 @st.cache_data(max_entries=64, show_spinner=False)
 def detect(image_bytes: bytes, conf: float, model_kind: str) -> tuple[bytes, list[dict]]:
-    """Run the model on an image. Returns (annotated JPEG, detections). model_kind is part of the cache key."""
-    model, _ = load_model()
+    # model_kind is only here so the cache resets when the model changes
+    model, _ = load_model(model_kind == "demo")
     img = to_rgb(image_bytes)
     r = model.predict(np.array(img), conf=conf, imgsz=640, verbose=False)[0]
     annotated = Image.fromarray(r.plot()[:, :, ::-1])  # BGR -> RGB
@@ -97,7 +108,7 @@ def to_jpeg(img: Image.Image, quality: int = 82) -> bytes:
 
 
 def exif_gps(image_bytes: bytes):
-    """Return (lat, lon) from a phone photo's EXIF, or None."""
+    """(lat, lon) from the photo's EXIF, or None."""
     try:
         gps = Image.open(io.BytesIO(image_bytes)).getexif().get_ifd(0x8825)
         if not gps or 2 not in gps or 4 not in gps:
@@ -114,7 +125,7 @@ def exif_gps(image_bytes: bytes):
 
 
 def browser_location():
-    """Location button using the browser's GPS (needs HTTPS or localhost). Returns (lat, lon) or None."""
+    # browsers only allow this on https or localhost
     try:
         from streamlit_geolocation import streamlit_geolocation
     except ImportError:

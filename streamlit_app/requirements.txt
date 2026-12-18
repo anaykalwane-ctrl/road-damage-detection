@@ -1,6 +1,5 @@
-# Streamlit Community Cloud / Docker dependencies (CPU-only: no GPU on these hosts).
-# PyTorch CPU wheels are linked directly instead of adding PyTorch's index, because an extra
-# index makes the installer look for every other package there too and fail.
+# CPU-only deps for Streamlit Cloud / Docker.
+# Torch wheels are linked directly - adding the pytorch index broke resolving numpy etc.
 torch @ https://download.pytorch.org/whl/cpu/torch-2.5.1%2Bcpu-cp311-cp311-linux_x86_64.whl ; python_version == "3.11" and sys_platform == "linux"
 torch @ https://download.pytorch.org/whl/cpu/torch-2.5.1%2Bcpu-cp312-cp312-linux_x86_64.whl ; python_version == "3.12" and sys_platform == "linux"
 torch @ https://download.pytorch.org/whl/cpu/torch-2.6.0%2Bcpu-cp313-cp313-linux_x86_64.whl ; python_version == "3.13" and sys_platform == "linux"

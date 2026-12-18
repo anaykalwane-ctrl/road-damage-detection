@@ -1,6 +1,7 @@
-"""Stage 5 - evaluate the trained model: mAP, confusion matrix, FPS.
+"""Stage 5 - evaluate the trained model: mAP, confusion matrix, FPS, and the best confidence threshold.
 
-  python training/evaluate.py                       # test split, models/best.pt
+  python training/evaluate.py --split val    # tunes the threshold, saves models/thresholds.json
+  python training/evaluate.py                # test split: final, unbiased precision/recall/mAP
   python training/evaluate.py --split val --weights runs/segment/road-damage/weights/best.pt
 
 Outputs (plots incl. confusion_matrix.png, PR curves) go to runs/segment/eval-<split>/,
@@ -65,12 +66,29 @@ def main() -> None:
         "confusion_matrix": np.asarray(m.confusion_matrix.matrix).astype(int).tolist(),
         "confusion_matrix_labels": [*names.values(), "background"],
     }
+    # Best operating point: the confidence where mask F1 (balance of precision and recall) peaks.
+    px, f1 = np.asarray(m.seg.px), np.asarray(m.seg.f1_curve)
+    if f1.size:
+        i = int(f1.mean(0).argmax())
+        summary["best_conf"] = round(float(px[i]), 3)
+        summary["best_conf_per_class"] = {names[int(c)]: round(float(px[int(f1[k].argmax())]), 3)
+                                          for k, c in enumerate(m.seg.ap_class_index)}
+        summary["at_best_conf"] = {"precision": round(float(m.seg.mp), 4), "recall": round(float(m.seg.mr), 4),
+                                   "f1": round(float(f1.mean(0)[i]), 4)}
+        if a.split == "val":  # tune on validation only; the test split stays an unbiased check
+            (ROOT / "models").mkdir(exist_ok=True)
+            (ROOT / "models" / "thresholds.json").write_text(json.dumps(
+                {"conf": summary["best_conf"], "per_class": summary["best_conf_per_class"],
+                 "source": a.weights}, indent=2))
+            print(f"saved tuned threshold conf={summary['best_conf']} to models/thresholds.json")
+
     imgs = sorted((DATA.parent / "images" / a.split).glob("*"))[:50]
     summary["fps"] = measure_fps(model, imgs, a.imgsz)
 
     path = out / f"eval-{a.split}" / "metrics.json"
     path.write_text(json.dumps(summary, indent=2))
-    print(json.dumps({k: summary[k] for k in ("box", "mask", "per_class", "fps")}, indent=2))
+    keys = ("box", "mask", "per_class", "best_conf", "best_conf_per_class", "at_best_conf", "fps")
+    print(json.dumps({k: summary[k] for k in keys if k in summary}, indent=2))
     print(f"plots + metrics: {path.parent}")
 
 

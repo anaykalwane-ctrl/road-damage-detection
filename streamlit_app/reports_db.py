@@ -1,7 +1,4 @@
-"""SQLite storage for damage reports, with distance-based duplicate merging.
-
-Shared by the Streamlit app now and the FastAPI backend later.
-"""
+"""SQLite storage for damage reports. Nearby sightings of the same damage are merged."""
 import math
 import os
 import sqlite3
@@ -29,7 +26,7 @@ CREATE TABLE IF NOT EXISTS reports (
 );
 CREATE INDEX IF NOT EXISTS idx_reports_geo ON reports (damage_type, latitude, longitude);
 """
-# columns added after the first version; added in place to existing databases
+# added after v1
 MIGRATIONS = {"area_pct": "REAL NOT NULL DEFAULT 0", "severity": "TEXT NOT NULL DEFAULT 'low'"}
 
 
@@ -40,8 +37,8 @@ def haversine_m(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
     return 2 * EARTH_R * math.asin(math.sqrt(a))
 
 
-def connect(path: Path = DB_PATH) -> sqlite3.Connection:
-    con = sqlite3.connect(path, check_same_thread=False)
+def connect(path: Path | None = None) -> sqlite3.Connection:
+    con = sqlite3.connect(path or DB_PATH, check_same_thread=False)
     con.row_factory = sqlite3.Row
     con.executescript(SCHEMA)
     have = {r["name"] for r in con.execute("PRAGMA table_info(reports)")}
@@ -55,9 +52,9 @@ def connect(path: Path = DB_PATH) -> sqlite3.Connection:
 def upsert(con: sqlite3.Connection, damage_type: str, lat: float, lon: float,
            confidence: float, mask_area_px: int, image_jpeg: bytes | None,
            radius_m: float = 10.0, area_pct: float = 0.0, severity: str = "low") -> tuple[int, bool]:
-    """Save a detection. Returns (report_id, merged) - merged=True if it matched an existing report."""
+    """Insert a report, or bump the existing one if it's within radius_m. Returns (id, merged)."""
     now = datetime.now(timezone.utc).isoformat(timespec="seconds")
-    # cheap bounding-box prefilter, then exact distance
+    # bounding box first so we only run haversine on a few rows
     dlat = radius_m / 111_320
     dlon = radius_m / (111_320 * max(math.cos(math.radians(lat)), 1e-6))
     rows = con.execute(
