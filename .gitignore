@@ -5,9 +5,11 @@ data/raw/
 data/processed/
 runs/
 models/*.pt
+!models/best.pt
 !models/.gitkeep
 backend/app/static/uploads/*
 !backend/app/static/uploads/.gitkeep
 *.db
 .env
 kaggle.json
+.streamlit/secrets.toml
