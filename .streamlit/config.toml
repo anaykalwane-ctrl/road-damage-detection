@@ -1,0 +1,52 @@
+# Road damage detector theme: asphalt neutrals + hazard orange accent.
+# Light and dark sections keep the appearance toggle in Settings.
+
+[theme]
+font = "Overpass:https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;700;800&display=swap"
+headingFont = "Overpass:https://fonts.googleapis.com/css2?family=Overpass:wght@700;800&display=swap"
+codeFont = "'JetBrains Mono':https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&display=swap"
+baseRadius = "10px"
+buttonRadius = "8px"
+metricValueFontWeight = 800
+headingFontWeights = [800, 700, 700, 600, 600, 600]
+
+[theme.light]
+primaryColor = "#C2410C"
+linkColor = "#B63A08"
+backgroundColor = "#FFFFFF"
+secondaryBackgroundColor = "#F2F1EE"
+textColor = "#1C1F22"
+borderColor = "#DAD8D2"
+chartCategoricalColors = ["#C2410C", "#0E7490", "#4D7C0F", "#6D28D9", "#B91C1C", "#57534E"]
+
+[theme.light.sidebar]
+backgroundColor = "#24282B"
+secondaryBackgroundColor = "#31363A"
+textColor = "#F3F2EE"
+borderColor = "#41474C"
+primaryColor = "#F59E0B"
+linkColor = "#FCD34D"
+codeBackgroundColor = "#31363A"
+codeTextColor = "#F3F2EE"
+
+[theme.dark]
+primaryColor = "#C2410C"
+linkColor = "#FB923C"
+backgroundColor = "#141618"
+secondaryBackgroundColor = "#1F2326"
+textColor = "#ECEBE6"
+borderColor = "#33383C"
+chartCategoricalColors = ["#FB923C", "#22D3EE", "#A3E635", "#A78BFA", "#F87171", "#A8A29E"]
+
+[theme.dark.sidebar]
+backgroundColor = "#0E1011"
+secondaryBackgroundColor = "#1A1D1F"
+textColor = "#ECEBE6"
+borderColor = "#2A2E31"
+primaryColor = "#F59E0B"
+linkColor = "#FCD34D"
+codeBackgroundColor = "#1A1D1F"
+codeTextColor = "#ECEBE6"
+
+[server]
+maxUploadSize = 25
